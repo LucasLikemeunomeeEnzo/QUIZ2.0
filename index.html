@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Scrum – Engenharia de Software</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: Arial, sans-serif;
+    background-image: url('https://cdn.agenciainsula.com.br/reservatoriodedopamina.com.br/wallpaper-gorila-pc.webp');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #ffffff;
+    overflow-x: hidden; 
+  }
+
+  .container {
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 30px;
+    max-width: 620px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    position: relative;
+    z-index: 1;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #dc2626; 
+  }
+  .header .disciplina {
+    font-size: 12px;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .header h1 { font-size: 22px; color: #ffffff; }
+  .header p { font-size: 13px; color: #d1d5db; margin-top: 4px; }
+
+  .progresso { font-size: 13px; color: #d1d5db; margin-bottom: 8px; }
+  .barra-wrap { background: rgba(255, 255, 255, 0.2); border-radius: 4px; height: 6px; margin-bottom: 20px; }
+  .barra-fill { background: #dc2626; height: 6px; border-radius: 4px; transition: width 0.4s ease; }
+
+  .pergunta-num { font-size: 12px; color: #f87171; font-weight: bold; text-transform: uppercase; margin-bottom: 6px; }
+  .pergunta-texto { font-size: 16px; color: #ffffff; margin-bottom: 18px; line-height: 1.5; }
+
+  .opcoes { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  .opcao {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px; cursor: pointer; font-size: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+    transition: background 0.15s, border-color 0.15s;
+    text-align: left; width: 100%;
+  }
+  .opcao:hover:not(:disabled) { background: rgba(255, 255, 255, 0.15); border-color: #f87171; }
+  .opcao .letra {
+    width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2); display: flex; align-items: center;
+    justify-content: center; font-weight: bold; font-size: 12px; flex-shrink: 0;
+    color: #ffffff;
+  }
+  
+  .opcao.correta { background: rgba(22, 163, 74, 0.3); border-color: #4ade80; color: #ffffff; }
+  .opcao.correta .letra { background: #16a34a; color: #ffffff; }
+  .opcao.errada { background: rgba(220, 38, 38, 0.3); border-color: #f87171; color: #ffffff; }
+  .opcao.errada .letra { background: #dc2626; color: #ffffff; }
+  .opcao:disabled { cursor: default; }
+  .opcao:disabled:not(.correta):not(.errada) { opacity: 0.5; }
+
+  .feedback { display: none; padding: 14px; border-radius: 6px; font-size: 14px; margin-bottom: 14px; line-height: 1.5; text-align: center; }
+  .feedback.show { display: block; }
+  .feedback.ok { background: rgba(22, 163, 74, 0.2); border: 1px solid #4ade80; color: #86efac; font-size: 15px; }
+  .feedback.nao { background: rgba(220, 38, 38, 0.2); border: 1px solid #f87171; color: #fca5a5; }
+
+  .msg-erro-gigante {
+    font-size: 24px;
+    font-weight: bold;
+    color: #f87171;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+  }
+  
+  .btn-mostrar-resposta {
+    background: transparent;
+    border: 1px solid #f87171;
+    color: #fca5a5;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 5px;
+  }
+  
+  .btn-mostrar-resposta:hover {
+    background: rgba(248, 113, 113, 0.2);
+    color: #fff;
+  }
+
+  .explicacao-oculta {
+    display: none;
+    margin-top: 15px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(248, 113, 113, 0.5);
+    font-size: 14px;
+    color: #fee2e2;
+    text-align: left;
+  }
+
+  .img-celebracao {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    width: 400px;
+    max-width: 90vw; 
+    border-radius: 12px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.8);
+    z-index: 9999;
+    pointer-events: none; 
+    opacity: 0;
+  }
+
+  .img-celebracao.pula {
+    animation: pularNaTela 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  }
+
+  @keyframes pularNaTela {
+    0% { transform: translate(-50%, 80vh) scale(0.2) rotate(-20deg); opacity: 0; }
+    50% { transform: translate(-50%, -60%) scale(1.1) rotate(10deg); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .btn-proxima { display: none; padding: 10px 24px; background: #dc2626; color: #ffffff; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; float: right; position: relative; z-index: 2; }
+  .btn-proxima:hover { background: #b91c1c; }
+  .btn-proxima.show { display: inline-block; }
+
+  .btn-voltar { display: none; padding: 10px 24px; background: transparent; color: #f87171; border: 1px solid #f87171; border-radius: 6px; font-size: 14px; cursor: pointer; float: left; position: relative; z-index: 2; }
+  .btn-voltar:hover { background: rgba(248, 113, 113, 0.1); }
+  .btn-voltar.show { display: inline-block; }
+
+  #telaInicio { text-align: center; }
+  #telaInicio h2 { font-size: 18px; color: #ffffff; margin-bottom: 8px; }
+  #telaInicio p { font-size: 13px; color: #d1d5db; margin-bottom: 20px; line-height: 1.6; }
+  
+  .info-box { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; padding: 12px 16px; font-size: 13px; color: #e5e7eb; margin-bottom: 20px; text-align: left; line-height: 1.7; }
+  
+  .btn-comecar { padding: 10px 32px; background: #dc2626; color: #ffffff; border: none; border-radius: 6px; font-size: 15px; cursor: pointer; }
+  .btn-comecar:hover { background: #b91c1c; }
+
+  #telaResultado { text-align: center; display: none; }
+  #telaResultado h2 { font-size: 20px; color: #ffffff; margin-bottom: 8px; }
+  .resultado-acerto { font-size: 40px; font-weight: bold; color: #f87171; margin: 12px 0 4px; }
+  .resultado-sub { font-size: 13px; color: #d1d5db; margin-bottom: 8px; }
+  .resultado-msg { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; padding: 10px 16px; font-size: 13px; color: #e5e7eb; margin: 16px 0 20px; line-height: 1.6; }
+  
+  .btn-reiniciar { padding: 10px 28px; background: transparent; color: #f87171; border: 1px solid #f87171; border-radius: 6px; font-size: 14px; cursor: pointer; margin-top: 15px; }
+  .btn-reiniciar:hover { background: rgba(248, 113, 113, 0.1); }
+
+  #telaCutscene { 
+    display: none; 
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000;
+    z-index: 100000; 
+    overflow: hidden;
+  }
+  
+  #telaCutscene h2 { 
+    position: absolute;
+    top: 5%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 38px; 
+    color: #4ade80; 
+    text-transform: uppercase; 
+    text-shadow: 3px 3px 15px rgba(0,0,0,0.9), 0 0 25px rgba(74, 222, 128, 0.8); 
+    z-index: 2; 
+    text-align: center;
+    width: 100%;
+    margin: 0;
+  }
+  
+  .video-cutscene {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover; 
+    z-index: 1;
+    opacity: 0.85; 
+  }
+
+  .btn-reiniciar-cutscene {
+    position: absolute;
+    bottom: 8%;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    padding: 15px 40px; 
+    background: rgba(0, 0, 0, 0.7); 
+    color: #4ade80; 
+    border: 2px solid #4ade80; 
+    border-radius: 8px; 
+    font-size: 18px; 
+    font-weight: bold;
+    cursor: pointer; 
+    transition: all 0.3s;
+  }
+  .btn-reiniciar-cutscene:hover { 
+    background: #4ade80; 
+    color: #000;
+    box-shadow: 0 0 20px #4ade80;
+  }
+
+  .clearfix::after { content: ''; display: table; clear: both; }
+  .rodape { text-align: center; font-size: 11px; color: #9ca3af; margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.15); }
+</style>
+</head>
+<body>
+
+<img id="imgAcerto1" class="img-celebracao" src="https://media1.tenor.com/m/qrrSsg5hMnwAAAAC/smiling-friends-pim-smiling-friends.gif" alt="Acertou">
+<img id="imgAcerto2" class="img-celebracao" src="https://media1.tenor.com/m/uXOoiQcTx_4AAAAC/squid-game-squid.gif" alt="Acertou">
+<img id="imgAcerto3" class="img-celebracao" src="https://media1.tenor.com/m/ImaNYNKGtr0AAAAC/tik-tok.gif" alt="Acertou">
+<img id="imgAcerto4" class="img-celebracao" src="https://media.tenor.com/n5-www4nl5UAAAAj/ataturkedit-testst.gif" alt="Acertou">
+
+<img id="imgErro1" class="img-celebracao" src="https://tse2.mm.bing.net/th/id/OIP.Vh8XdQW3RJhQWdcz7vQ6WgHaH6?rs=1&pid=ImgDetMain&o=7&rm=3" alt="Errou">
+<img id="imgErro2" class="img-celebracao" src="https://tse3.mm.bing.net/th/id/OIP.mlcBBBfGkHpZHMbtC0ozCwHaE5?rs=1&pid=ImgDetMain&o=7&rm=3" alt="Errou">
+<img id="imgErro3" class="img-celebracao" src="https://i.ytimg.com/vi/PNu4nmZFINs/maxresdefault.jpg" alt="Errou">
+<img id="imgErro4" class="img-celebracao" src="https://media1.tenor.com/m/Dz9MppUc4jcAAAAC/squid-game.gif" alt="Errou">
+<img id="imgErro5" class="img-celebracao" src="https://media1.tenor.com/m/KHS0iDoJb0QAAAAd/squid-game-squidgame.gif" alt="Errou">
+
+<div class="container" id="boxPrincipal">
+
+  <div class="header">
+    <div class="disciplina">Engenharia de Software</div>
+    <h1>Quiz Scrum</h1>
+    <p>Metodologias Ageis 7 perguntas</p>
+  </div>
+
+  <div id="telaInicio">
+    <h2>Resolva Imediatamente</h2>
+    
+    <div class="info-box">
+      Este quiz possui 7 perguntas sobre scrum, acerte todas.<br>
+    </div>
+    <button class="btn-comecar" onclick="iniciar()">Iniciar Quiz</button>
+  </div>
+
+  <div id="telaQuiz" style="display:none">
+    <div class="progresso" id="textoProgresso">Pergunta 1 de 7</div>
+    <div class="barra-wrap"><div class="barra-fill" id="barraFill" style="width:0%"></div></div>
+    <div class="pergunta-num" id="numPergunta">Pergunta 01</div>
+    <div class="pergunta-texto" id="textoPergunta"></div>
+    <div class="opcoes" id="opcoes"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="clearfix">
+      <button class="btn-proxima" id="btnProxima" onclick="proxima()">Proxima</button>
+      <button class="btn-voltar" id="btnVoltar" onclick="voltar()">Tentar novamente</button>
+    </div>
+  </div>
+
+  <div id="telaResultado">
+    <h2>Cabou-se!</h2>
+    <div class="resultado-acerto" id="resAcerto"></div>
+    <div class="resultado-sub" id="resSub"></div>
+    <div class="resultado-msg" id="resMsg"></div>
+    <button class="btn-reiniciar" onclick="reiniciar()">Tentar novamente</button>
+  </div>
+
+  <div class="rodape">Desenvolvido pelo Grupo Joao Pedro e Amigos Engenharia de Software</div>
+</div>
+
+<div id="telaCutscene">
+  <h2>Platinou!</h2>
+  
+  <video id="meuVideoCena" class="video-cutscene">
+    <source src="cutscene.mp4.mp4" type="video/mp4">
+    Seu navegador nao suporta o formato de video.
+  </video>
+  
+  <button class="btn-reiniciar-cutscene" onclick="reiniciar()">Jogar Novamente</button>
+</div>
+
+<script>
+const perguntas = [
+  {
+    texto: "Qual papel no Scrum é responsavel por gerenciar o Product Backlog e maximizar o valor do produto?",
+    opcoes: ["Scrum Master", "Product Owner", "Desenvolvedor", "Stakeholder"],
+    correta: 1,
+    explicacao: "O Product Owner é o responsavel por gerenciar o Product Backlog, priorizando os itens de acordo com o valor que entregam ao negocio."
+  },
+  {
+    texto: "Qual é a duração maxima de uma Sprint, segundo o Scrum Guide 2020?",
+    opcoes: ["2 semanas", "4 semanas", "1 mes", "6 semanas"],
+    correta: 2,
+    explicacao: "De acordo com o Scrum Guide 2020, uma Sprint deve durar no maximo um mes. Na pratica, sprints de 1 a 2 semanas sao bastante comuns."
+  },
+  {
+    texto: "O que é o Definition of Done (DoD)?",
+    opcoes: [
+      "Lista de criterios de aceite do cliente",
+      "Entendimento compartilhado de quando um trabalho esta completo",
+      "Documento de encerramento do projeto",
+      "Lista de tarefas do Sprint Backlog"
+    ],
+    correta: 1,
+    explicacao: "O Definition of Done é um entendimento formal e compartilhado pelo time sobre o que significa um incremento estar pronto, garantindo qualidade e transparencia."
+  },
+  {
+    texto: "Qual é o principal objetivo da Daily Scrum?",
+    opcoes: [
+      "Reportar o status ao Product Owner",
+      "Identificar impedimentos para o Scrum Master resolver",
+      "Inspecionar o progresso em direção a meta da Sprint e adaptar o plano",
+      "Atualizar o burndown chart"
+    ],
+    correta: 2,
+    explicacao: "A Daily Scrum é um evento diario de até 15 minutos para que os desenvolvedores inspecionem o progresso e adaptem o Sprint Backlog se necessario."
+  },
+  {
+    texto: "O que acontece durante a Sprint Retrospective?",
+    opcoes: [
+      "O time revisa o produto com os stakeholders",
+      "O time planeja a proxima Sprint",
+      "O time reflete sobre a Sprint passada e cria um plano de melhorias",
+      "O Product Owner reprioriza o backlog"
+    ],
+    correta: 2,
+    explicacao: "Na Sprint Retrospective, o Scrum Team inspeciona como foi a Sprint anterior (pessoas, processos e ferramentas) e define melhorias para a proxima."
+  },
+  {
+    texto: "Quais sao os tres pilares do Scrum?",
+    opcoes: [
+      "Planejamento, Execução e Entrega",
+      "Transparencia, Inspeção e Adaptação",
+      "Velocidade, Qualidade e Valor",
+      "Comprometimento, Coragem e Foco"
+    ],
+    correta: 1,
+    explicacao: "Os tres pilares empiricos do Scrum sao: Transparencia, Inspeção e Adaptação. Eles sustentam toda a teoria do framework."
+  },
+  {
+    texto: "Quem compõe o Scrum Team?",
+    opcoes: [
+      "Product Owner, Scrum Master e time de QA",
+      "Product Owner, Scrum Master e Developers",
+      "Gerente de Projeto, Scrum Master e Developers",
+      "Product Owner, Tech Lead e time de Desenvolvimento"
+    ],
+    correta: 1,
+    explicacao: "O Scrum Team é formado por: Product Owner, Scrum Master e Developers. É uma equipe auto-organizada e multifuncional."
+  }
+];
+
+let atual = 0, acertos = 0;
+
+function iniciar() {
+  document.getElementById('telaInicio').style.display = 'none';
+  document.getElementById('telaQuiz').style.display = 'block';
+  carregarPergunta();
+}
+
+function carregarPergunta() {
+  const p = perguntas[atual];
+  const letras = ['A', 'B', 'C', 'D'];
+
+  document.getElementById('numPergunta').textContent = 'Pergunta ' + String(atual + 1).padStart(2, '0');
+  document.getElementById('textoPergunta').textContent = p.texto;
+  document.getElementById('textoProgresso').textContent = 'Pergunta ' + (atual + 1) + ' de ' + perguntas.length;
+  document.getElementById('barraFill').style.width = ((atual / perguntas.length) * 100) + '%';
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  fb.innerHTML = ''; 
+  
+  document.getElementById('imgAcerto1').classList.remove('pula');
+  document.getElementById('imgAcerto2').classList.remove('pula');
+  document.getElementById('imgAcerto3').classList.remove('pula');
+  document.getElementById('imgAcerto4').classList.remove('pula');
+
+  document.getElementById('imgErro1').classList.remove('pula');
+  document.getElementById('imgErro2').classList.remove('pula');
+  document.getElementById('imgErro3').classList.remove('pula');
+  document.getElementById('imgErro4').classList.remove('pula');
+  document.getElementById('imgErro5').classList.remove('pula');
+  
+  document.getElementById('btnProxima').classList.remove('show');
+
+  let opcoesComStatus = p.opcoes.map(function(textoOpcao, indiceOriginal) {
+    return { 
+      texto: textoOpcao, 
+      isCorreta: (indiceOriginal === p.correta) 
+    };
+  });
+
+  for (let i = opcoesComStatus.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const temp = opcoesComStatus[i];
+    opcoesComStatus[i] = opcoesComStatus[j];
+    opcoesComStatus[j] = temp;
+  }
+
+  const wrap = document.getElementById('opcoes');
+  wrap.innerHTML = '';
+  
+  opcoesComStatus.forEach(function(op, i) {
+    const btn = document.createElement('button');
+    btn.className = 'opcao';
+    btn.innerHTML = '<span class="letra">' + letras[i] + '</span><span>' + op.texto + '</span>';
+    btn.onclick = function() { responder(op.isCorreta, btn, opcoesComStatus); };
+    wrap.appendChild(btn);
+  });
+}
+
+function responder(acertou, btn, opcoesAtuais) {
+  const p = perguntas[atual];
+  const botoes = document.querySelectorAll('.opcao');
+  botoes.forEach(function(b) { b.disabled = true; });
+
+  const fb = document.getElementById('feedback');
+
+  if (acertou) {
+    btn.classList.add('correta');
+    acertos++;
+    fb.className = 'feedback ok show';
+    fb.innerHTML = '<strong>Ta Certo:</strong> ' + p.explicacao;
+    
+    const sorteioAcerto = Math.floor(Math.random() * 4); 
+    
+    if (sorteioAcerto === 0) {
+        document.getElementById('imgAcerto1').classList.add('pula'); 
+    } else if (sorteioAcerto === 1) {
+        document.getElementById('imgAcerto2').classList.add('pula'); 
+    } else if (sorteioAcerto === 2) {
+        document.getElementById('imgAcerto3').classList.add('pula'); 
+    } else {
+        document.getElementById('imgAcerto4').classList.add('pula'); 
+    }
+
+    document.getElementById('btnVoltar').classList.remove('show');
+  } else {
+    btn.classList.add('errada');
+    
+    fb.className = 'feedback nao show';
+    
+    fb.innerHTML = '<div class="msg-erro-gigante">TA ERRADO!</div><button id="btnRevelar" class="btn-mostrar-resposta" onclick="mostrarExplicacao()">Ver a resposta certa</button><div id="caixaExplicacao" class="explicacao-oculta"><strong>Resposta correta:</strong> ' + p.explicacao + '</div>';
+    
+    const sorteioErro = Math.floor(Math.random() * 5); 
+    
+    if (sorteioErro === 0) {
+        document.getElementById('imgErro1').classList.add('pula'); 
+    } else if (sorteioErro === 1) {
+        document.getElementById('imgErro2').classList.add('pula'); 
+    } else if (sorteioErro === 2) {
+        document.getElementById('imgErro3').classList.add('pula'); 
+    } else if (sorteioErro === 3) {
+        document.getElementById('imgErro4').classList.add('pula'); 
+    } else {
+        document.getElementById('imgErro5').classList.add('pula'); 
+    }
+
+    document.getElementById('btnVoltar').classList.add('show');
+  }
+
+  document.getElementById('btnProxima').classList.add('show');
+}
+
+function mostrarExplicacao() {
+  document.getElementById('caixaExplicacao').style.display = 'block';
+  document.getElementById('btnRevelar').style.display = 'none';
+}
+
+function voltar() {
+  document.getElementById('btnVoltar').classList.remove('show');
+  document.getElementById('btnProxima').classList.remove('show');
+  carregarPergunta();
+}
+
+function proxima() {
+  atual++;
+  if (atual >= perguntas.length) {
+    mostrarResultado();
+  } else {
+    carregarPergunta();
+  }
+}
+
+function mostrarResultado() {
+  document.getElementById('telaQuiz').style.display = 'none';
+  
+  document.getElementById('imgAcerto1').classList.remove('pula');
+  document.getElementById('imgAcerto2').classList.remove('pula');
+  document.getElementById('imgAcerto3').classList.remove('pula');
+  document.getElementById('imgAcerto4').classList.remove('pula');
+  document.getElementById('imgErro1').classList.remove('pula');
+  document.getElementById('imgErro2').classList.remove('pula');
+  document.getElementById('imgErro3').classList.remove('pula');
+  document.getElementById('imgErro4').classList.remove('pula');
+  document.getElementById('imgErro5').classList.remove('pula');
+  
+  const pct = Math.round((acertos / perguntas.length) * 100);
+
+  if (pct === 100) {
+    document.getElementById('boxPrincipal').style.display = 'none';
+    document.getElementById('telaCutscene').style.display = 'block';
+    
+    let video = document.getElementById('meuVideoCena');
+    video.currentTime = 0;
+    video.play();
+    
+  } else {
+    document.getElementById('telaResultado').style.display = 'block';
+    document.getElementById('resAcerto').textContent = acertos + ' / ' + perguntas.length;
+    document.getElementById('resSub').textContent = pct + '% de aproveitamento';
+
+    let msg;
+    if (pct >= 86) msg = 'Pabens! Mas faltou pouco pra cutscene secreta';
+    else if (pct >= 57) msg = 'Quase acertou tudo, parabens';
+    else msg = 'Voce falhou miseravelmente';
+
+    document.getElementById('resMsg').textContent = msg;
+  }
+}
+
+function reiniciar() {
+  atual = 0; acertos = 0;
+  
+  document.getElementById('telaResultado').style.display = 'none';
+  document.getElementById('telaCutscene').style.display = 'none';
+  
+  let video = document.getElementById('meuVideoCena');
+  video.pause();
+  
+  document.getElementById('boxPrincipal').style.display = 'block'; 
+  
+  document.getElementById('telaQuiz').style.display = 'block';
+  carregarPergunta();
+}
+</script>
+</body>
+</html>
